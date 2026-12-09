@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ByrziTapochki BG — Система за управление на превози</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --accent: #0284c7;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --info-bg: #e0f2fe;
+      --info-text: #075985;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+
+    /* Шапка */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .top-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .top-controls input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      min-width: 240px;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .btn-primary { background: #22c55e; color: #fff; }
+    .btn-primary:hover { background: #16a34a; }
+    .btn-secondary { background: var(--accent); color: #fff; }
+    .btn-secondary:hover { background: #0369a1; }
+    .btn-ghost { background: #e2e8f0; color: var(--text); }
+    .btn-ghost:hover { background: #cbd5e1; }
+
+    /* Основен布局 */
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Меню */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .nav-btn.active { background: #dbeafe; color: var(--primary); font-weight: 700; }
+
+    /* Съдържание */
+    main { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 700; color: var(--primary); }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; }
+
+    select, input[type="text"], input[type="number"] {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    /* Таблица */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f1f5f9; }
+    tbody tr.selected { background: #eff6ff; outline: 1px solid #93c5fd; }
+
+    /* Статуси */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .st-transit { background: var(--info-bg); color: var(--info-text); }
+    .st-done { background: var(--ok-bg); color: var(--ok-text); }
+    .st-other { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Полета за информация */
+    .info-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .info-box { background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .info-box small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+    .info-box strong { font-size: 13.5px; }
+
+    .track-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .track-row { display: flex; gap: 8px; margin: 10px 0; }
+    .track-row input { flex: 1; }
+    .timeline { list-style: none; border-left: 2px solid var(--accent); padding-left: 14px; margin-top: 10px; }
+    .timeline li { margin-bottom: 10px; font-size: 13px; }
+
+    /* Мобилен изглед (адаптивност за телефон/таблет) */
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        display: flex;
+        overflow-x: auto;
+        gap: 6px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px;
+      }
+      .nav-btn { width: auto; white-space: nowrap; margin-bottom: 0; font-size: 13px; }
+      .workspace-grid { grid-template-columns: 1fr; }
+      .info-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🚛 ByrziTapochki BG — Начален екран</div>
+    <div class="top-controls">
+      <input id="globalSearch" type="text" placeholder="Търси по код, клиент, маршрут или авто..." oninput="renderOrders()" />
+      <button class="btn-primary" onclick="openNewOrderModal()">+ Нова поръчка</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="menu">
+      <button class="nav-btn active" data-view="home" onclick="switchView('home', this)">Начален екран</button>
+      <button class="nav-btn" data-view="orders" onclick="switchView('orders', this)">Транспортни поръчки</button>
+      <button class="nav-btn" data-view="tracking" onclick="switchView('tracking', this)">Проследяване на пратки</button>
+      <button class="nav-btn" data-view="clients" onclick="switchView('clients', this)">Регистър на клиентите</button>
+      <button class="nav-btn" data-view="warehouse" onclick="switchView('warehouse', this)">Наличности в склада</button>
+      <button class="nav-btn" data-view="vehicles" onclick="switchView('vehicles', this)">Транспортни средства</button>
+      <button class="nav-btn" data-view="reports" onclick="switchView('reports', this)">Справки и отчети</button>
+    </aside>
+
+    <main id="content"></main>
+  </div>
+
+  <script>
+    const clients = [
+      { code: "CL-01", name: "„Черно море Трейд“ ООД", city: "Бургас", phone: "+359 56 812 301", email: "logistics@blackseatrade.bg" },
+      { code: "CL-02", name: "„Балкан Фрут“ ЕООД", city: "Пловдив", phone: "+359 32 640 118", email: "supply@balkanfruit.bg" },
+      { code: "CL-03", name: "„ТехноМаркет БГ“ АД", city: "София", phone: "+359 2 981 4450", email: "warehouse@technomarket-bg.example" },
+      { code: "CL-04", name: "„Дунав Строй“ ООД", city: "Русе", phone: "+359 82 503 219", email: "orders@dunavstroy.bg" },
+      { code: "CL-05", name: "„Роза Експрес“ ЕООД", city: "Стара Загора", phone: "+359 42 621 774", email: "dispatch@rozaexpress.bg" },
+      { code: "CL-06", name: "„Витоша Агро“ АД", city: "София", phone: "+359 2 870 9123", email: "cargo@vitoshaagro.bg" },
+      { code: "CL-07", name: "„Морски Бриз Хотели“ ООД", city: "Варна", phone: "+359 52 731 840", email: "procurement@morskibriz.bg" },
+      { code: "CL-08", name: "„ЕвроПакет“ ЕООД", city: "Пловдив", phone: "+359 32 519 602", email: "ops@europaket.bg" }
+    ];
+
+    const vehicles = [
+      { code: "VH-01", plate: "А 4512 КМ", model: "Камион MAN TGS", capKg: 12000, driver: "Иван Петров", status: "В курс" },
+      { code: "VH-02", plate: "РВ 8821 ТХ", model: "Фургон Mercedes Sprinter", capKg: 3500, driver: "Георги Димитров", status: "Натоварен" },
+      { code: "VH-03", plate: "СВ 3019 МН", model: "Бус Iveco Daily", capKg: 2800, driver: "Николай Стоянов", status: "Свободен" },
+      { code: "VH-04", plate: "Р 7740 КВ", model: "Камион DAF LF", capKg: 10000, driver: "Димитър Колев", status: "Свободен" },
+      { code: "VH-05", plate: "СЗ 1904 АР", model: "Бус Ford Transit", capKg: 2500, driver: "Петър Георгиев", status: "Изчаква курс" },
+      { code: "VH-06", plate: "С 6128 НТ", model: "Камион Volvo FH", capKg: 18000, driver: "Стефан Маринов", status: "В курс" },
+      { code: "VH-07", plate: "В 5409 ПС", model: "Фургон Renault Master", capKg: 3200, driver: "Христо Василев", status: "Свободен" },
+      { code: "VH-08", plate: "РВ 2273 КС", model: "Бус VW Crafter", capKg: 2600, driver: "Тодор Николов", status: "Свободен" }
+    ];
+
+    const warehouses = [
+      { code: "WH-01", name: "Склад Бургас — Южна зона", city: "Бургас", pallets: 500, usedPct: 84, stock: "Палети с текстил (ТП-2026-012), козметика (ТП-2026-005)" },
+      { code: "WH-02", name: "Склад Пловдив — Централен", city: "Пловдив", pallets: 650, usedPct: 72, stock: "Опаковки (ТП-2026-008), плодове в палети (ТП-2026-002)" },
+      { code: "WH-03", name: "Склад София — Логистичен хъб", city: "София", pallets: 900, usedPct: 89, stock: "Електроника (ТП-2026-003), метален прокат (ТП-2026-009)" },
+      { code: "WH-04", name: "Склад Русе — Дунав", city: "Русе", pallets: 400, usedPct: 55, stock: "Строителни материали (ТП-2026-004)" },
+      { code: "WH-05", name: "Склад Варна — Северен", city: "Варна", pallets: 450, usedPct: 68, stock: "Хотелски инвентар (ТП-2026-007), фарма термобокс (ТП-2026-010)" }
+    ];
+
+    let orders = [
+      { code: "ТП-2026-001", clientCode: "CL-01", route: "Бургас -> София", weightKg: 2400, whCode: "WH-01", vhCode: "VH-01", status: "В транзит", location: "АМ „Тракия“, км 185", updated: "09.12.2026, 00:40" },
+      { code: "ТП-2026-002", clientCode: "CL-02", route: "Пловдив -> Варна", weightKg: 1850, whCode: "WH-02", vhCode: "VH-02", status: "Натоварена", location: "Склад Пловдив, рампа 3", updated: "08.12.2026, 21:15" },
+      { code: "ТП-2026-003", clientCode: "CL-03", route: "София -> Русе", weightKg: 920, whCode: "WH-03", vhCode: "VH-03", status: "В склад", location: "Склад София, сектор Б-12", updated: "08.12.2026, 16:50" },
+      { code: "ТП-2026-004", clientCode: "CL-04", route: "Русе -> Велико Търново", weightKg: 4100, whCode: "WH-04", vhCode: "VH-04", status: "Доставена", location: "Велико Търново (връчена)", updated: "08.12.2026, 14:20" },
+      { code: "ТП-2026-005", clientCode: "CL-05", route: "Стара Загора -> Бургас", weightKg: 640, whCode: "WH-01", vhCode: "VH-05", status: "Изчаква натоварване", location: "Склад Бургас, зона приемка", updated: "08.12.2026, 18:05" },
+      { code: "ТП-2026-006", clientCode: "CL-06", route: "София -> Пловдив", weightKg: 3300, whCode: "WH-03", vhCode: "VH-06", status: "В транзит", location: "Път Е80, посока Пловдив", updated: "09.12.2026, 01:05" },
+      { code: "ТП-2026-007", clientCode: "CL-07", route: "Варна -> Несебър", weightKg: 1120, whCode: "WH-05", vhCode: "VH-07", status: "Доставена", location: "Несебър (връчена)", updated: "08.12.2026, 12:30" },
+      { code: "ТП-2026-008", clientCode: "CL-08", route: "Пловдив -> Благоевград", weightKg: 480, whCode: "WH-02", vhCode: "VH-08", status: "В склад", location: "Склад Пловдив, сектор А-04", updated: "08.12.2026, 15:10" },
+      { code: "ТП-2026-009", clientCode: "CL-05", route: "Стара Загора -> София", weightKg: 5200, whCode: "WH-03", vhCode: "VH-01", status: "В транзит", location: "АМ „Тракия“, км 112", updated: "09.12.2026, 00:55" },
+      { code: "ТП-2026-010", clientCode: "CL-07", route: "Варна -> Шумен", weightKg: 310, whCode: "WH-05", vhCode: "VH-02", status: "Натоварена", location: "Склад Варна, рампа 1", updated: "08.12.2026, 20:00" },
+      { code: "ТП-2026-011", clientCode: "CL-04", route: "Русе -> София", weightKg: 2750, whCode: "WH-04", vhCode: "VH-06", status: "Нова", location: "Регистрирана (Русе)", updated: "09.12.2026, 00:10" },
+      { code: "ТП-2026-012", clientCode: "CL-01", route: "Бургас -> Пловдив", weightKg: 1540, whCode: "WH-01", vhCode: "VH-07", status: "Доставена", location: "Пловдив (връчена)", updated: "07.12.2026, 17:45" }
+    ];
+
+    let currentView = "home";
+    let selectedOrderCode = orders[0].code;
+    let trackedOrderCode = orders[0].code;
+
+    const getClient = (code) => clients.find(c => c.code === code) || {};
+    const getVehicle = (code) => vehicles.find(v => v.code === code) || {};
+    const getWarehouse = (code) => warehouses.find(w => w.code === code) || {};
+
+    function statusBadge(status) {
+      if (status === "Доставена") return `<span class="badge st-done">${status}</span>`;
+      if (status === "В транзит") return `<span class="badge st-transit">${status}</span>`;
+      return `<span class="badge st-other">${status}</span>`;
+    }
+
+    function switchView(view, btnEl) {
+      currentView = view;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      render();
+    }
+
+    function render() {
+      const main = document.getElementById("content");
+      if (currentView === "home" || currentView === "orders") {
+        main.innerHTML = renderHomeOrOrders();
+        renderOrders();
+        renderDetailsAndTrack();
+      } else if (currentView === "tracking") {
+        main.innerHTML = renderTrackingPage();
+        showTrackingResult();
+      } else if (currentView === "clients") {
+        main.innerHTML = renderClientsPage();
+      } else if (currentView === "warehouse") {
+        main.innerHTML = renderWarehousePage();
+      } else if (currentView === "vehicles") {
+        main.innerHTML = renderVehiclesPage();
+      } else if (currentView === "reports") {
+        main.innerHTML = renderReportsPage();
+      }
+    }
+
+    function renderHomeOrOrders() {
+      const totalWeight = orders.reduce((s, o) => s + o.weightKg, 0);
+      const inTransit = orders.filter(o => o.status === "В транзит").length;
+      const delivered = orders.filter(o => o.status === "Доставена").length;
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Всички поръчки</div><div class="kpi-value">${orders.length}</div></div>
+          <div class="kpi-card"><div class="kpi-label">В транзит</div><div class="kpi-value">${inTransit}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Доставени</div><div class="kpi-value">${delivered}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Общо тегло</div><div class="kpi-value">${totalWeight.toLocaleString("bg-BG")} кг</div></div>
+        </div>
+
+        <div class="workspace-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Транспортни поръчки</div>
+              <select id="statusFilter" onchange="renderOrders()">
+                <option value="ALL">Всички статуси</option>
+                <option value="Нова">Нова</option>
+                <option value="Изчаква натоварване">Изчаква натоварване</option>
+                <option value="В склад">В склад</option>
+                <option value="Натоварена">Натоварена</option>
+                <option value="В транзит">В транзит</option>
+                <option value="Доставена">Доставена</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Код</th>
+                    <th>Клиент</th>
+                    <th>Маршрут</th>
+                    <th>Тегло</th>
+                    <th>Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="rightPanel"></div>
+        </div>
+      `;
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById("ordersBody");
+      if (!tbody) return;
+
+      const q = (document.getElementById("globalSearch")?.value || "").toLowerCase().trim();
+      const st = document.getElementById("statusFilter")?.value || "ALL";
+
+      const filtered = orders.filter(o => {
+        const cl = getClient(o.clientCode);
+        const vh = getVehicle(o.vhCode);
+        const matchesStatus = st === "ALL" || o.status === st;
+        const text = `${o.code} ${cl.name || ""} ${o.route} ${vh.plate || ""} ${o.status}`.toLowerCase();
+        return matchesStatus && (!q || text.includes(q));
+      });
+
+      tbody.innerHTML = filtered.map(o => {
+        const cl = getClient(o.clientCode);
+        const sel = o.code === selectedOrderCode ? "selected" : "";
+        return `
+          <tr class="${sel}" onclick="selectOrder('${o.code}')">
+            <td><strong>${o.code}</strong></td>
+            <td>${cl.name || o.clientCode}</td>
+            <td>${o.route}</td>
+            <td>${o.weightKg.toLocaleString("bg-BG")} кг</td>
+            <td>${statusBadge(o.status)}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5">Няма намерени поръчки.</td></tr>`;
+    }
+
+    function selectOrder(code) {
+      selectedOrderCode = code;
+      trackedOrderCode = code;
+      renderOrders();
+      renderDetailsAndTrack();
+    }
+
+    function renderDetailsAndTrack() {
+      const panel = document.getElementById("rightPanel");
+      if (!panel) return;
+      const o = orders.find(x => x.code === selectedOrderCode) || orders[0];
+      const cl = getClient(o.clientCode);
+      const vh = getVehicle(o.vhCode);
+      const wh = getWarehouse(o.whCode);
+
+      panel.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">Детайли: ${o.code}</div>
+          ${statusBadge(o.status)}
+        </div>
+        <div class="info-list">
+          <div class="info-box"><small>Клиент</small><strong>${cl.name || o.clientCode}</strong></div>
+          <div class="info-box"><small>Маршрут</small><strong>${o.route}</strong></div>
+          <div class="info-box"><small>Тегло</small><strong>${o.weightKg.toLocaleString("bg-BG")} кг</strong></div>
+          <div class="info-box"><small>Склад</small><strong>${wh.name || o.whCode}</strong></div>
+          <div class="info-box"><small>Превозно средство</small><strong>${vh.plate || o.vhCode} (${vh.model || ""})</strong></div>
+          <div class="info-box"><small>Шофьор</small><strong>${vh.driver || "—"}</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-secondary" onclick="advanceStatus('${o.code}')">Смени статус напред</button>
+        </div>
+
+        <div class="track-box">
+          <div class="card-title">Проследяване на пратка</div>
+          <div class="track-row">
+            <input id="trackInput" type="text" value="${trackedOrderCode}" placeholder="Въведи код (напр. ТП-2026-001)" />
+            <button class="btn-secondary" onclick="trackFromPanel()">Проследи</button>
+          </div>
+          <div id="trackOutput"></div>
+        </div>
+      `;
+      showTrackingResult();
+    }
+
+    function advanceStatus(code) {
+      const flow = ["Нова", "Изчаква натоварване", "В склад", "Натоварена", "В транзит", "Доставена"];
+      const o = orders.find(x => x.code === code);
+      if (!o) return;
+      const idx = flow.indexOf(o.status);
+      if (idx >= 0 && idx < flow.length - 1) {
+        o.status = flow[idx + 1];
+        o.updated = "09.12.2026, 01:30";
+        render();
+      }
+    }
+
+    function trackFromPanel() {
+      const val = (document.getElementById("trackInput")?.value || "").trim().toUpperCase();
+      if (val) trackedOrderCode = val;
+      showTrackingResult();
+    }
+
+    function showTrackingResult() {
+      const out = document.getElementById("trackOutput");
+      if (!out) return;
+      const o = orders.find(x => x.code.toUpperCase() === trackedOrderCode.toUpperCase());
+      if (!o) {
+        out.innerHTML = `<p style="color:#b91c1c; font-size:13px;">Пратка с код „${trackedOrderCode}“ не е намерена.</p>`;
+        return;
+      }
+      out.innerHTML = `
+        <p style="font-size:13px;"><strong>Текущо местоположение:</strong> ${o.location}</p>
+        <p style="font-size:12px; color:var(--muted);">Последна актуализация: ${o.updated}</p>
+        <ul class="timeline">
+          <li><strong>Приета и регистрирана</strong> — Поръчка ${o.code}</li>
+          <li><strong>Складова обработка</strong> — ${getWarehouse(o.whCode).name || o.whCode}</li>
+          <li><strong>Актуален етап:</strong> ${o.status} (${getVehicle(o.vhCode).plate || ""})</li>
+        </ul>
+      `;
+    }
+
+    function renderTrackingPage() {
+      return `
+        <div class="card">
+          <div class="card-title">Проследяване на пратки</div>
+          <div class="track-row" style="max-width:460px;">
+            <input id="trackInput" type="text" value="${trackedOrderCode}" placeholder="Въведи код на поръчка..." />
+            <button class="btn-secondary" onclick="trackFromPanel()">Проследи</button>
+          </div>
+          <div id="trackOutput"></div>
+        </div>
+      `;
+    }
+
+    function renderClientsPage() {
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Регистър на клиентите (${clients.length})</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Код</th><th>Фирма</th><th>Град</th><th>Телефон</th><th>Имейл</th></tr></thead>
+              <tbody>
+                ${clients.map(c => `<tr><td>${c.code}</td><td><strong>${c.name}</strong></td><td>${c.city}</td><td>${c.phone}</td><td>${c.email}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWarehousePage() {
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Наличности в склада (${warehouses.length} склада)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Код</th><th>Склад</th><th>Град</th><th>Капацитет</th><th>Заетост</th><th>Наличности</th></tr></thead>
+              <tbody>
+                ${warehouses.map(w => `<tr><td>${w.code}</td><td><strong>${w.name}</strong></td><td>${w.city}</td><td>${w.pallets} палета</td><td>${w.usedPct}%</td><td>${w.stock}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVehiclesPage() {
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Транспортни средства (${vehicles.length})</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Код</th><th>Рег. номер</th><th>Тип и модел</th><th>Товароносимост</th><th>Шофьор</th><th>Статус</th></tr></thead>
+              <tbody>
+                ${vehicles.map(v => `<tr><td>${v.code}</td><td><strong>${v.plate}</strong></td><td>${v.model}</td><td>${v.capKg.toLocaleString("bg-BG")} кг</td><td>${v.driver}</td><td>${v.status}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReportsPage() {
+      const totalWeight = orders.reduce((s, o) => s + o.weightKg, 0);
+      const avgWeight = (totalWeight / orders.length).toFixed(1);
+      const byStatus = orders.reduce((acc, o) => {
+        acc[o.status] = (acc[o.status] || 0) + 1;
+        return acc;
+      }, {});
+
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Справки и отчети</div>
+          <div class="info-list">
+            <div class="info-box"><small>Общо поръчки</small><strong>${orders.length}</strong></div>
+            <div class="info-box"><small>Общо тегло</small><strong>${totalWeight.toLocaleString("bg-BG")} кг</strong></div>
+            <div class="info-box"><small>Средно тегло на поръчка</small><strong>${avgWeight} кг</strong></div>
+            <div class="info-box"><small>Разпределение по статуси</small><strong>${Object.entries(byStatus).map(([k,v]) => `${k}: ${v}`).join(", ")}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewOrderModal() {
+      const nextNum = String(orders.length + 1).padStart(3, "0");
+      const code = `ТП-2026-${nextNum}`;
+      const route = prompt("Маршрут (напр. София -> Варна):", "София -> Варна");
+      if (!route) return;
+      const weight = Number(prompt("Тегло в кг:", "1500")) || 1000;
+      orders.unshift({
+        code,
+        clientCode: "CL-03",
+        route,
+        weightKg: weight,
+        whCode: "WH-03",
+        vhCode: "VH-03",
+        status: "Нова",
+        location: "Регистрирана в системата",
+        updated: "09.12.2026, 01:32"
+      });
+      selectedOrderCode = code;
+      trackedOrderCode = code;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
